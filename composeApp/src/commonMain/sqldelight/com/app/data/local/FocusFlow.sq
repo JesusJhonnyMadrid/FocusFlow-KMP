@@ -1,0 +1,256 @@
+CREATE TABLE area_table (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    color_hex INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at_utc INTEGER NOT NULL,
+    updated_at_utc INTEGER NOT NULL,
+    pending_sync INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE project_table (
+    id TEXT NOT NULL PRIMARY KEY,
+    area_id TEXT NOT NULL REFERENCES area_table(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    color_hex INTEGER NOT NULL,
+    is_archived INTEGER NOT NULL DEFAULT 0,
+    created_at_utc INTEGER NOT NULL,
+    updated_at_utc INTEGER NOT NULL,
+    pending_sync INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE milestone_table (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES project_table(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    target_date_iso TEXT,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    updated_at_utc INTEGER NOT NULL,
+    pending_sync INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE task_table (
+    id TEXT NOT NULL PRIMARY KEY,
+    project_id TEXT REFERENCES project_table(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'TODO',
+    gtd_bucket TEXT NOT NULL DEFAULT 'INBOX',
+    is_urgent INTEGER NOT NULL DEFAULT 0,
+    is_important INTEGER NOT NULL DEFAULT 0,
+    is_mit INTEGER NOT NULL DEFAULT 0,
+    scheduled_date_iso TEXT,
+    due_date_iso TEXT,
+    carry_over_count INTEGER NOT NULL DEFAULT 0,
+    estimated_minutes INTEGER,
+    actual_seconds INTEGER NOT NULL DEFAULT 0,
+    created_at_utc INTEGER NOT NULL,
+    updated_at_utc INTEGER NOT NULL,
+    completed_at_utc INTEGER,
+    pending_sync INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE subtask_table (
+    id TEXT NOT NULL PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES task_table(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    updated_at_utc INTEGER NOT NULL,
+    pending_sync INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE time_session_table (
+    id TEXT NOT NULL PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES task_table(id) ON DELETE CASCADE,
+    mode TEXT NOT NULL DEFAULT 'DEEP_WORK',
+    status TEXT NOT NULL DEFAULT 'RUNNING',
+    started_at_utc INTEGER NOT NULL,
+    ended_at_utc INTEGER,
+    duration_seconds INTEGER NOT NULL DEFAULT 0,
+    updated_at_utc INTEGER NOT NULL,
+    pending_sync INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX idx_task_project ON task_table(project_id);
+CREATE INDEX idx_task_bucket ON task_table(gtd_bucket);
+CREATE INDEX idx_task_scheduled ON task_table(scheduled_date_iso);
+CREATE INDEX idx_session_status ON time_session_table(status);
+CREATE INDEX idx_session_started ON time_session_table(started_at_utc);
+
+-- Area queries
+selectAllAreas:
+SELECT * FROM area_table ORDER BY sort_order ASC, name ASC;
+
+selectAreaById:
+SELECT * FROM area_table WHERE id = ?;
+
+upsertArea:
+INSERT OR REPLACE INTO area_table(id, name, color_hex, sort_order, created_at_utc, updated_at_utc, pending_sync)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteArea:
+DELETE FROM area_table WHERE id = ?;
+
+-- Project queries
+selectAllProjects:
+SELECT * FROM project_table WHERE is_archived = 0 ORDER BY name ASC;
+
+selectProjectsByArea:
+SELECT * FROM project_table WHERE area_id = ? AND is_archived = 0 ORDER BY name ASC;
+
+selectProjectById:
+SELECT * FROM project_table WHERE id = ?;
+
+upsertProject:
+INSERT OR REPLACE INTO project_table(id, area_id, name, description, color_hex, is_archived, created_at_utc, updated_at_utc, pending_sync)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteProject:
+DELETE FROM project_table WHERE id = ?;
+
+-- Milestone queries
+selectMilestonesByProject:
+SELECT * FROM milestone_table WHERE project_id = ? ORDER BY is_completed ASC, target_date_iso ASC;
+
+upsertMilestone:
+INSERT OR REPLACE INTO milestone_table(id, project_id, title, target_date_iso, is_completed, updated_at_utc, pending_sync)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+toggleMilestone:
+UPDATE milestone_table SET is_completed = ?, updated_at_utc = ?, pending_sync = 1 WHERE id = ?;
+
+-- Task queries
+selectAllTasks:
+SELECT * FROM task_table ORDER BY is_mit DESC, updated_at_utc DESC;
+
+selectInboxTasks:
+SELECT * FROM task_table WHERE gtd_bucket = 'INBOX' AND status != 'DONE' ORDER BY created_at_utc DESC;
+
+selectTasksByProject:
+SELECT * FROM task_table WHERE project_id = ? ORDER BY is_mit DESC, updated_at_utc DESC;
+
+selectMyDayTasks:
+SELECT * FROM task_table
+WHERE scheduled_date_iso = ? OR (is_mit = 1 AND status != 'DONE')
+ORDER BY is_mit DESC, is_important DESC, created_at_utc ASC;
+
+selectTaskById:
+SELECT * FROM task_table WHERE id = ?;
+
+countActiveMits:
+SELECT COUNT(*) FROM task_table WHERE is_mit = 1 AND status != 'DONE' AND scheduled_date_iso = ?;
+
+upsertTask:
+INSERT OR REPLACE INTO task_table(
+    id, project_id, title, description, status, gtd_bucket,
+    is_urgent, is_important, is_mit, scheduled_date_iso, due_date_iso,
+    carry_over_count, estimated_minutes, actual_seconds,
+    created_at_utc, updated_at_utc, completed_at_utc, pending_sync
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateTaskStatus:
+UPDATE task_table SET status = ?, completed_at_utc = ?, updated_at_utc = ?, pending_sync = 1 WHERE id = ?;
+
+updateGtdBucket:
+UPDATE task_table SET gtd_bucket = ?, project_id = ?, updated_at_utc = ?, pending_sync = 1 WHERE id = ?;
+
+addActualSeconds:
+UPDATE task_table SET actual_seconds = actual_seconds + ?, updated_at_utc = ?, pending_sync = 1 WHERE id = ?;
+
+deleteTask:
+DELETE FROM task_table WHERE id = ?;
+
+-- Subtask queries
+selectAllSubtasks:
+SELECT * FROM subtask_table ORDER BY sort_order ASC;
+
+selectSubtasksByTask:
+SELECT * FROM subtask_table WHERE task_id = ? ORDER BY sort_order ASC;
+
+upsertSubtask:
+INSERT OR REPLACE INTO subtask_table(id, task_id, title, is_completed, sort_order, updated_at_utc, pending_sync)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+toggleSubtask:
+UPDATE subtask_table SET is_completed = ?, updated_at_utc = ?, pending_sync = 1 WHERE id = ?;
+
+deleteSubtask:
+DELETE FROM subtask_table WHERE id = ?;
+
+-- TimeSession queries
+selectRunningSession:
+SELECT * FROM time_session_table WHERE status = 'RUNNING' ORDER BY started_at_utc DESC LIMIT 1;
+
+selectRecentSessions:
+SELECT * FROM time_session_table ORDER BY started_at_utc DESC LIMIT ?;
+
+upsertTimeSession:
+INSERT OR REPLACE INTO time_session_table(id, task_id, mode, status, started_at_utc, ended_at_utc, duration_seconds, updated_at_utc, pending_sync)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Pending sync queries
+selectPendingTasks:
+SELECT * FROM task_table WHERE pending_sync = 1;
+
+selectPendingSessions:
+SELECT * FROM time_session_table WHERE pending_sync = 1;
+
+markTaskSynced:
+UPDATE task_table SET pending_sync = 0 WHERE id = ?;
+
+markSessionSynced:
+UPDATE time_session_table SET pending_sync = 0 WHERE id = ?;
+
+-- Aggregated SQL queries for Dashboard (executed in SQLite, never loading rows in RAM)
+selectCalibrationSummary:
+SELECT
+    COALESCE(SUM(estimated_minutes), 0) AS total_estimated_minutes,
+    COALESCE(SUM(actual_seconds), 0) AS total_actual_seconds
+FROM task_table
+WHERE estimated_minutes IS NOT NULL AND actual_seconds > 0;
+
+selectFocusByArea:
+SELECT
+    COALESCE(a.name, 'Sin Área') AS area_name,
+    COALESCE(a.color_hex, 4284900966) AS area_color_hex,
+    COALESCE(SUM(ts.duration_seconds), 0) AS total_seconds
+FROM time_session_table ts
+LEFT JOIN task_table t ON ts.task_id = t.id
+LEFT JOIN project_table p ON t.project_id = p.id
+LEFT JOIN area_table a ON p.area_id = a.id
+WHERE ts.status = 'COMPLETED'
+GROUP BY area_name, area_color_hex
+ORDER BY total_seconds DESC;
+
+selectEisenhowerBalance:
+SELECT
+    t.is_urgent,
+    t.is_important,
+    COALESCE(SUM(ts.duration_seconds), 0) AS total_seconds
+FROM time_session_table ts
+INNER JOIN task_table t ON ts.task_id = t.id
+WHERE ts.status = 'COMPLETED'
+GROUP BY t.is_urgent, t.is_important;
+
+selectPeakHoursFocus:
+SELECT
+    CAST(strftime('%H', started_at_utc / 1000, 'unixepoch', 'localtime') AS INTEGER) AS hour_of_day,
+    COALESCE(SUM(duration_seconds), 0) AS total_seconds
+FROM time_session_table
+WHERE status = 'COMPLETED'
+GROUP BY hour_of_day
+ORDER BY hour_of_day ASC;
+
+selectCarryOverSummary:
+SELECT
+    COUNT(*) AS planned_count,
+    COALESCE(SUM(CASE WHEN carry_over_count > 0 THEN 1 ELSE 0 END), 0) AS carried_count
+FROM task_table
+WHERE scheduled_date_iso IS NOT NULL;
+
+selectFocusSecondsSince:
+SELECT COALESCE(SUM(duration_seconds), 0) AS total_seconds
+FROM time_session_table
+WHERE status = 'COMPLETED' AND started_at_utc >= ?;
