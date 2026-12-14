@@ -13,6 +13,12 @@ actual class DatabaseDriverFactory {
         val driver = JdbcSqliteDriver("jdbc:sqlite:${dbFile.absolutePath}")
         if (isNew) {
             FocusFlowDatabase.Schema.create(driver)
+        } else {
+            driver.execute(
+                identifier = null,
+                sql = "CREATE TABLE IF NOT EXISTS app_settings_table (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);",
+                parameters = 0,
+            )
         }
         return driver
     }

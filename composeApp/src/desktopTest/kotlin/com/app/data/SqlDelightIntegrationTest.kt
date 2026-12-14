@@ -3,11 +3,14 @@ package com.app.data
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.app.data.local.DatabaseSeeder
 import com.app.data.local.FocusFlowDatabase
+import com.app.data.repository.SqlDelightAppearanceRepository
 import com.app.data.repository.SqlDelightAreaRepository
 import com.app.data.repository.SqlDelightMetricsRepository
 import com.app.data.repository.SqlDelightProjectRepository
 import com.app.data.repository.SqlDelightTaskRepository
 import com.app.data.repository.SqlDelightTimeSessionRepository
+import com.app.domain.model.AccentTheme
+import com.app.domain.model.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Clock
@@ -50,5 +53,13 @@ class SqlDelightIntegrationTest {
         assertTrue(metrics.focusByArea.isNotEmpty())
         assertTrue(metrics.eisenhowerBalance.strategicRatioPercent > 70.0)
         assertTrue(metrics.totalFocusMinutesWeek >= 120L)
+
+        // Verify ThemeMode and AccentTheme persistence in SQLite
+        val appearanceRepo = SqlDelightAppearanceRepository(db)
+        appearanceRepo.updateThemeMode(ThemeMode.LIGHT)
+        appearanceRepo.updateAccentTheme(AccentTheme.ORANGE)
+        val savedAppearance = appearanceRepo.observeAppearance().first()
+        assertEquals(ThemeMode.LIGHT, savedAppearance.themeMode)
+        assertEquals(AccentTheme.ORANGE, savedAppearance.accentTheme)
     }
 }

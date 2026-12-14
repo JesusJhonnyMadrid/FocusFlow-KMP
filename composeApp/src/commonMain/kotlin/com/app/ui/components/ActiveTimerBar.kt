@@ -65,11 +65,12 @@ fun ActiveTimerBar(
         "${formatDuration(elapsedSeconds)} · ${timerState.session.mode.label}"
     }
 
+    val primary = MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(FocusColors.Primary.copy(alpha = 0.14f))
+            .background(primary.copy(alpha = 0.14f))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -81,7 +82,7 @@ fun ActiveTimerBar(
             Icon(
                 imageVector = Icons.Outlined.Timer,
                 contentDescription = null,
-                tint = FocusColors.Primary,
+                tint = primary,
             )
             Spacer(Modifier.width(10.dp))
             Text(
@@ -98,7 +99,7 @@ fun ActiveTimerBar(
                 text = displayText,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = FocusColors.Primary,
+                color = primary,
                 maxLines = 1,
                 softWrap = false,
             )

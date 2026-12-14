@@ -1,5 +1,6 @@
 package com.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +50,14 @@ fun TaskCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(
+            width = if (isTimerRunningForTask || task.isMit) 1.5.dp else 1.dp,
+            color = if (isTimerRunningForTask) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            },
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
@@ -82,7 +91,7 @@ fun TaskCard(
                     Icon(
                         imageVector = if (isTimerRunningForTask) Icons.Filled.Stop else Icons.Filled.PlayArrow,
                         contentDescription = if (isTimerRunningForTask) "Detener" else "Iniciar cronómetro",
-                        tint = if (isTimerRunningForTask) FocusColors.Danger else FocusColors.Primary,
+                        tint = if (isTimerRunningForTask) FocusColors.Danger else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
                     )
                 }

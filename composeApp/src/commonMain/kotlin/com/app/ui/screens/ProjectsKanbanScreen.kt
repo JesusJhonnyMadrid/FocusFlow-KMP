@@ -1,5 +1,6 @@
 package com.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.domain.model.ActiveTimerState
 import com.app.domain.model.Area
+import com.app.domain.model.Milestone
 import com.app.domain.model.Project
 import com.app.domain.model.Task
 import com.app.domain.model.TaskStatus
@@ -58,6 +60,8 @@ fun ProjectsKanbanContent(
     projects: List<Project>,
     selectedProjectId: String?,
     viewMode: ProjectViewMode,
+    selectedCalendarDateIso: String,
+    milestones: List<Milestone>,
     allTasks: List<Task>,
     activeTimer: ActiveTimerState,
     onEvent: (MainUiEvent) -> Unit,
@@ -78,24 +82,21 @@ fun ProjectsKanbanContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "Proyectos & Kanban",
+                text = "Proyectos",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
+                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
             )
-            FilterChip(
-                selected = viewMode == ProjectViewMode.KANBAN,
-                onClick = { onEvent(MainUiEvent.SetProjectViewMode(ProjectViewMode.KANBAN)) },
-                label = { Text("Kanban", maxLines = 1, softWrap = false) },
-            )
-            FilterChip(
-                selected = viewMode == ProjectViewMode.LIST,
-                onClick = { onEvent(MainUiEvent.SetProjectViewMode(ProjectViewMode.LIST)) },
-                label = { Text("Lista", maxLines = 1, softWrap = false) },
-            )
+            ProjectViewMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = viewMode == mode,
+                    onClick = { onEvent(MainUiEvent.SetProjectViewMode(mode)) },
+                    label = { Text(mode.label, maxLines = 1, softWrap = false) },
+                )
+            }
             OutlinedButton(onClick = { showNewProjectDialog = true }) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("Proyecto", maxLines = 1, softWrap = false)
@@ -122,53 +123,51 @@ fun ProjectsKanbanContent(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = quickTaskTitle,
-                onValueChange = { quickTaskTitle = it },
-                placeholder = { Text("Nueva tarea...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            Button(
-                onClick = {
-                    if (quickTaskTitle.isNotBlank()) {
-                        onEvent(MainUiEvent.CaptureTask(title = quickTaskTitle, projectId = selectedProjectId))
-                        quickTaskTitle = ""
-                    }
-                },
+        if (viewMode == ProjectViewMode.KANBAN || viewMode == ProjectViewMode.LIST) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Crear", maxLines = 1, softWrap = false)
+                OutlinedTextField(
+                    value = quickTaskTitle,
+                    onValueChange = { quickTaskTitle = it },
+                    placeholder = { Text("Nueva tarea...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = {
+                        if (quickTaskTitle.isNotBlank()) {
+                            onEvent(MainUiEvent.CaptureTask(title = quickTaskTitle, projectId = selectedProjectId))
+                            quickTaskTitle = ""
+                        }
+                    },
+                ) {
+                    Text("Crear", maxLines = 1, softWrap = false)
+                }
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
-        if (viewMode == ProjectViewMode.KANBAN) {
-            KanbanBoard(filteredTasks, runningTaskId, onEvent)
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(filteredTasks, key = { it.id }) { task ->
-                    val isRunning = runningTaskId == task.id
-                    TaskCard(
-                        task = task,
-                        isTimerRunningForTask = isRunning,
-                        onToggleDone = { onEvent(MainUiEvent.ToggleTaskDone(task)) },
-                        onToggleMit = { onEvent(MainUiEvent.ToggleMit(task.id)) },
-                        onTimerToggle = {
-                            if (isRunning) onEvent(MainUiEvent.StopTimer)
-                            else onEvent(MainUiEvent.StartTimer(task.id))
-                        },
-                        onDelete = { onEvent(MainUiEvent.DeleteTask(task.id)) },
-                    )
-                }
-            }
+        when (viewMode) {
+            ProjectViewMode.KANBAN -> KanbanBoard(filteredTasks, runningTaskId, onEvent)
+            ProjectViewMode.LIST -> ProjectListView(filteredTasks, runningTaskId, onEvent)
+            ProjectViewMode.CALENDAR -> ProjectCalendarView(
+                tasks = filteredTasks,
+                selectedDateIso = selectedCalendarDateIso,
+                selectedProjectId = selectedProjectId,
+                runningTaskId = runningTaskId,
+                onEvent = onEvent,
+            )
+            ProjectViewMode.OVERVIEW -> ProjectOverviewView(
+                tasks = filteredTasks,
+                milestones = milestones,
+                selectedProjectId = selectedProjectId,
+                onEvent = onEvent,
+            )
         }
     }
 
@@ -181,6 +180,30 @@ fun ProjectsKanbanContent(
                 showNewProjectDialog = false
             },
         )
+    }
+}
+
+@Composable
+private fun ProjectListView(
+    tasks: List<Task>,
+    runningTaskId: String?,
+    onEvent: (MainUiEvent) -> Unit,
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(tasks, key = { it.id }) { task ->
+            val isRunning = runningTaskId == task.id
+            TaskCard(
+                task = task,
+                isTimerRunningForTask = isRunning,
+                onToggleDone = { onEvent(MainUiEvent.ToggleTaskDone(task)) },
+                onToggleMit = { onEvent(MainUiEvent.ToggleMit(task.id)) },
+                onTimerToggle = {
+                    if (isRunning) onEvent(MainUiEvent.StopTimer)
+                    else onEvent(MainUiEvent.StartTimer(task.id))
+                },
+                onDelete = { onEvent(MainUiEvent.DeleteTask(task.id)) },
+            )
+        }
     }
 }
 
@@ -206,12 +229,14 @@ private fun KanbanBoard(
                     modifier = Modifier.width(columnWidth).fillMaxSize(),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
                             text = "${status.label} (${columnTasks.size})",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,

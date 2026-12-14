@@ -87,8 +87,8 @@ android {
         applicationId = "com.app.focusflow"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     packaging {
@@ -132,7 +132,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "FocusFlow"
-            packageVersion = "1.0.0"
+            packageVersion = "0.1.1"
             description = "Personal Productivity & Project Management (Local-First KMP)"
             vendor = "FocusFlow"
 
@@ -148,6 +148,12 @@ compose.desktop {
             windows {
                 menuGroup = "FocusFlow"
                 upgradeUuid = "8d3e4f9a-7c1b-4b2e-9a5d-6f8c2e1b3a4d"
+            }
+
+            macOS {
+                // macOS jpackage DMG requires MAJOR > 0
+                packageVersion = "1.0.1"
+                dmgPackageVersion = "1.0.1"
             }
         }
     }

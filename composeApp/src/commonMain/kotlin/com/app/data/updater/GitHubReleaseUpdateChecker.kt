@@ -29,8 +29,8 @@ private data class GitHubAsset(
 )
 
 class GitHubReleaseUpdateChecker(
-    private val repoOwner: String = "focusflow",
-    private val repoName: String = "focusflow-kmp",
+    private val repoOwner: String = "JesusJhonnyMadrid",
+    private val repoName: String = "FocusFlow-KMP",
     private val preferredAssetExtension: String = ".msi",
 ) : UpdateChecker {
 

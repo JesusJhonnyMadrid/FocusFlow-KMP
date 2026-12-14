@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.app.domain.model.ThemeMode
 import com.app.ui.components.ActiveTimerBar
 import com.app.ui.components.QuickCaptureDialog
 import com.app.ui.navigation.AppDestination
@@ -60,7 +64,7 @@ fun FocusFlowApp(
         viewModel.onEvent(MainUiEvent.ClearFeedback)
     }
 
-    FocusFlowTheme {
+    FocusFlowTheme(appearance = state.appearance) {
         FocusFlowShell(
             state = state,
             isWindowVisible = isWindowVisible,
@@ -78,6 +82,10 @@ private fun FocusFlowShell(
     snackbarHostState: SnackbarHostState,
     onEvent: (MainUiEvent) -> Unit,
 ) {
+    val isLight = state.appearance.themeMode == ThemeMode.LIGHT
+    val dayNightIcon = if (isLight) Icons.Outlined.DarkMode else Icons.Outlined.LightMode
+    val dayNightLabel = if (isLight) "Modo Noche" else "Modo Día"
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 760.dp
 
@@ -96,6 +104,9 @@ private fun FocusFlowShell(
                             )
                         },
                         actions = {
+                            IconButton(onClick = { onEvent(MainUiEvent.ToggleDayNight) }) {
+                                Icon(imageVector = dayNightIcon, contentDescription = dayNightLabel)
+                            }
                             IconButton(onClick = { onEvent(MainUiEvent.Navigate(AppDestination.MATRIX)) }) {
                                 Icon(
                                     imageVector = AppDestination.MATRIX.icon,
@@ -164,6 +175,13 @@ private fun FocusFlowShell(
                                 },
                             )
                         }
+                        Spacer(Modifier.weight(1f))
+                        IconButton(
+                            onClick = { onEvent(MainUiEvent.ToggleDayNight) },
+                            modifier = Modifier.padding(bottom = 12.dp),
+                        ) {
+                            Icon(imageVector = dayNightIcon, contentDescription = dayNightLabel)
+                        }
                     }
                 }
 
@@ -213,6 +231,8 @@ private fun DestinationHost(
             projects = state.projects,
             selectedProjectId = state.selectedProjectId,
             viewMode = state.projectViewMode,
+            selectedCalendarDateIso = state.selectedCalendarDateIso,
+            milestones = state.milestones,
             allTasks = state.allTasks,
             activeTimer = state.activeTimer,
             onEvent = onEvent,
@@ -228,6 +248,8 @@ private fun DestinationHost(
         )
         AppDestination.DASHBOARD -> DashboardContent(state.dashboardMetrics)
         AppDestination.SETTINGS -> SettingsContent(
+            appVersion = state.appVersion,
+            appearance = state.appearance,
             syncState = state.syncState,
             updateInfo = state.updateInfo,
             exportedPreview = state.exportedPreview,

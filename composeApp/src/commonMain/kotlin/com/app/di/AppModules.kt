@@ -5,6 +5,7 @@ import com.app.data.local.DatabaseDriverFactory
 import com.app.data.local.DatabaseSeeder
 import com.app.data.local.FocusFlowDatabase
 import com.app.data.local.RandomIdGenerator
+import com.app.data.repository.SqlDelightAppearanceRepository
 import com.app.data.repository.SqlDelightAreaRepository
 import com.app.data.repository.SqlDelightMetricsRepository
 import com.app.data.repository.SqlDelightProjectRepository
@@ -12,6 +13,7 @@ import com.app.data.repository.SqlDelightTaskRepository
 import com.app.data.repository.SqlDelightTimeSessionRepository
 import com.app.data.sync.SupabaseSyncGateway
 import com.app.data.updater.GitHubReleaseUpdateChecker
+import com.app.domain.repository.AppearanceRepository
 import com.app.domain.repository.AreaRepository
 import com.app.domain.repository.BackupExporter
 import com.app.domain.repository.IdGenerator
@@ -52,6 +54,7 @@ fun commonAppModule(preferredUpdateExt: String = ".msi"): Module = module {
     single<TaskRepository> { SqlDelightTaskRepository(get(), get()) }
     single<TimeSessionRepository> { SqlDelightTimeSessionRepository(get()) }
     single<MetricsRepository> { SqlDelightMetricsRepository(get()) }
+    single<AppearanceRepository> { SqlDelightAppearanceRepository(get()) }
 
     single { SupabaseSyncGateway(get()) }
     single<SyncGateway> { get<SupabaseSyncGateway>() }
@@ -82,6 +85,7 @@ fun commonAppModule(preferredUpdateExt: String = ".msi"): Module = module {
             taskRepository = get(),
             timeSessionRepository = get(),
             metricsRepository = get(),
+            appearanceRepository = get(),
             syncGateway = get(),
             backupExporter = get(),
             updateChecker = get(),
@@ -94,6 +98,7 @@ fun commonAppModule(preferredUpdateExt: String = ".msi"): Module = module {
             postponeTask = get(),
             createArea = get(),
             createProject = get(),
+            createMilestone = get(),
             startTimer = get(),
             stopTimer = get(),
             clock = get(),
