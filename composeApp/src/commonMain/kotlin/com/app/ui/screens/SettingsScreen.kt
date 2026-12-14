@@ -2,7 +2,8 @@ package com.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import com.app.domain.model.SyncState
 import com.app.domain.model.UpdateInfo
 import com.app.ui.state.MainUiEvent
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsContent(
     syncState: SyncState,
@@ -74,12 +76,15 @@ fun SettingsContent(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Button(onClick = { onEvent(MainUiEvent.ConfigureSupabase(supabaseUrl, supabaseKey)) }) {
-                            Text("Guardar credenciales")
+                            Text("Guardar credenciales", maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(onClick = { onEvent(MainUiEvent.SyncNow) }) {
-                            Text("Sincronizar ahora")
+                            Text("Sincronizar ahora", maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -90,9 +95,16 @@ fun SettingsContent(
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Exportación de Respaldos (Local-First)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onEvent(MainUiEvent.ExportJson) }) { Text("Exportar JSON") }
-                        OutlinedButton(onClick = { onEvent(MainUiEvent.ExportCsv) }) { Text("Exportar CSV") }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(onClick = { onEvent(MainUiEvent.ExportJson) }) {
+                            Text("Exportar JSON", maxLines = 1, softWrap = false)
+                        }
+                        OutlinedButton(onClick = { onEvent(MainUiEvent.ExportCsv) }) {
+                            Text("Exportar CSV", maxLines = 1, softWrap = false)
+                        }
                     }
                 }
             }

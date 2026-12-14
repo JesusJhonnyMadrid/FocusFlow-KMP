@@ -96,11 +96,13 @@ fun ActiveTimerBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = displayText,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = FocusColors.Primary,
+                maxLines = 1,
+                softWrap = false,
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             FilledTonalIconButton(onClick = onStopClick) {
                 Icon(
                     imageVector = Icons.Default.Stop,

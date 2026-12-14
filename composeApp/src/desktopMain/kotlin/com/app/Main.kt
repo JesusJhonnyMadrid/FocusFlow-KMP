@@ -41,6 +41,7 @@ fun main() = application {
             }
         },
     ) {
+        window.minimumSize = java.awt.Dimension(420, 620)
         FocusFlowApp(
             isWindowVisible = !windowState.isMinimized,
             viewModel = viewModel,

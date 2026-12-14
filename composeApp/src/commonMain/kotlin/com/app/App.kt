@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -18,12 +20,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.ui.components.ActiveTimerBar
 import com.app.ui.components.QuickCaptureDialog
@@ -65,6 +70,7 @@ fun FocusFlowApp(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FocusFlowShell(
     state: MainUiState,
@@ -77,6 +83,35 @@ private fun FocusFlowShell(
 
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                if (!useRail) {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = "FocusFlow · ${state.currentDestination.label}",
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        actions = {
+                            IconButton(onClick = { onEvent(MainUiEvent.Navigate(AppDestination.MATRIX)) }) {
+                                Icon(
+                                    imageVector = AppDestination.MATRIX.icon,
+                                    contentDescription = AppDestination.MATRIX.label,
+                                )
+                            }
+                            IconButton(onClick = { onEvent(MainUiEvent.Navigate(AppDestination.SETTINGS)) }) {
+                                Icon(
+                                    imageVector = AppDestination.SETTINGS.icon,
+                                    contentDescription = AppDestination.SETTINGS.label,
+                                )
+                            }
+                        },
+                    )
+                }
+            },
             floatingActionButton = {
                 FloatingActionButton(onClick = { onEvent(MainUiEvent.SetQuickCaptureOpen(true)) }) {
                     Icon(Icons.Default.Add, contentDescription = "Captura rápida")
@@ -97,7 +132,14 @@ private fun FocusFlowShell(
                                 selected = state.currentDestination == dest,
                                 onClick = { onEvent(MainUiEvent.Navigate(dest)) },
                                 icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                label = { Text(dest.label) },
+                                label = {
+                                    Text(
+                                        text = dest.label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
                         }
                     }
@@ -112,7 +154,14 @@ private fun FocusFlowShell(
                                 selected = state.currentDestination == dest,
                                 onClick = { onEvent(MainUiEvent.Navigate(dest)) },
                                 icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                label = { Text(dest.label) },
+                                label = {
+                                    Text(
+                                        text = dest.label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
                         }
                     }

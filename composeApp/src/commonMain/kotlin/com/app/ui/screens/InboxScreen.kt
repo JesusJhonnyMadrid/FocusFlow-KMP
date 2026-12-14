@@ -1,5 +1,6 @@
 package com.app.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -110,23 +112,26 @@ fun InboxContent(
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(start = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = 8.dp),
                     ) {
                         AssistChip(
                             onClick = { onEvent(MainUiEvent.ClarifyTask(task.id, GtdBucket.NEXT_ACTION)) },
-                            label = { Text("→ Próxima acción") },
+                            label = { Text("→ Próxima acción", maxLines = 1, softWrap = false) },
                         )
                         if (defaultProjectId != null) {
                             AssistChip(
                                 onClick = {
                                     onEvent(MainUiEvent.ClarifyTask(task.id, GtdBucket.PROJECT, defaultProjectId))
                                 },
-                                label = { Text("→ Proyecto") },
+                                label = { Text("→ Proyecto", maxLines = 1, softWrap = false) },
                             )
                         }
                         AssistChip(
                             onClick = { onEvent(MainUiEvent.ClarifyTask(task.id, GtdBucket.SOMEDAY)) },
-                            label = { Text("→ Algún día") },
+                            label = { Text("→ Algún día", maxLines = 1, softWrap = false) },
                         )
                     }
                 }

@@ -2,13 +2,17 @@ package com.app.ui.screens
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.domain.model.ActiveTimerState
 import com.app.domain.model.Area
@@ -46,6 +51,7 @@ import com.app.ui.components.TaskCard
 import com.app.ui.state.MainUiEvent
 import com.app.ui.state.ProjectViewMode
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProjectsKanbanContent(
     areas: List<Area>,
@@ -66,37 +72,38 @@ fun ProjectsKanbanContent(
     }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = "Proyectos & Kanban",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(
-                    selected = viewMode == ProjectViewMode.KANBAN,
-                    onClick = { onEvent(MainUiEvent.SetProjectViewMode(ProjectViewMode.KANBAN)) },
-                    label = { Text("Kanban") },
-                )
-                FilterChip(
-                    selected = viewMode == ProjectViewMode.LIST,
-                    onClick = { onEvent(MainUiEvent.SetProjectViewMode(ProjectViewMode.LIST)) },
-                    label = { Text("Lista") },
-                )
-                OutlinedButton(onClick = { showNewProjectDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Text("Proyecto")
-                }
+            FilterChip(
+                selected = viewMode == ProjectViewMode.KANBAN,
+                onClick = { onEvent(MainUiEvent.SetProjectViewMode(ProjectViewMode.KANBAN)) },
+                label = { Text("Kanban", maxLines = 1, softWrap = false) },
+            )
+            FilterChip(
+                selected = viewMode == ProjectViewMode.LIST,
+                onClick = { onEvent(MainUiEvent.SetProjectViewMode(ProjectViewMode.LIST)) },
+                label = { Text("Lista", maxLines = 1, softWrap = false) },
+            )
+            OutlinedButton(onClick = { showNewProjectDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("Proyecto", maxLines = 1, softWrap = false)
             }
         }
 
         Spacer(Modifier.height(8.dp))
 
-        // Project selector strip
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -104,13 +111,13 @@ fun ProjectsKanbanContent(
             FilterChip(
                 selected = selectedProjectId == null,
                 onClick = { onEvent(MainUiEvent.SelectProject(null)) },
-                label = { Text("Todos (${allTasks.size})") },
+                label = { Text("Todos (${allTasks.size})", maxLines = 1, softWrap = false) },
             )
             projects.forEach { project ->
                 FilterChip(
                     selected = selectedProjectId == project.id,
                     onClick = { onEvent(MainUiEvent.SelectProject(project.id)) },
-                    label = { Text(project.name) },
+                    label = { Text(project.name, maxLines = 1, softWrap = false) },
                 )
             }
         }
@@ -125,7 +132,7 @@ fun ProjectsKanbanContent(
             OutlinedTextField(
                 value = quickTaskTitle,
                 onValueChange = { quickTaskTitle = it },
-                placeholder = { Text("Nueva tarea en este proyecto...") },
+                placeholder = { Text("Nueva tarea...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -137,7 +144,7 @@ fun ProjectsKanbanContent(
                     }
                 },
             ) {
-                Text("Crear")
+                Text("Crear", maxLines = 1, softWrap = false)
             }
         }
 
@@ -184,51 +191,60 @@ private fun KanbanBoard(
     onEvent: (MainUiEvent) -> Unit,
 ) {
     val statuses = TaskStatus.entries
-    Row(
-        modifier = Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        statuses.forEachIndexed { index, status ->
-            val columnTasks = tasks.filter { it.status == status }
-            val nextStatus = statuses.getOrNull(index + 1)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columnWidth = if (maxWidth < 500.dp) (maxWidth - 36.dp).coerceAtLeast(260.dp) else 310.dp
 
-            Surface(
-                modifier = Modifier.width(300.dp).fillMaxSize(),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    Text(
-                        text = "${status.label} (${columnTasks.size})",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(columnTasks, key = { it.id }) { task ->
-                            val isRunning = runningTaskId == task.id
-                            TaskCard(
-                                task = task,
-                                isTimerRunningForTask = isRunning,
-                                onToggleDone = { onEvent(MainUiEvent.ToggleTaskDone(task)) },
-                                onToggleMit = { onEvent(MainUiEvent.ToggleMit(task.id)) },
-                                onTimerToggle = {
-                                    if (isRunning) onEvent(MainUiEvent.StopTimer)
-                                    else onEvent(MainUiEvent.StartTimer(task.id))
-                                },
-                                trailingAction = {
-                                    if (nextStatus != null) {
-                                        IconButton(
-                                            onClick = { onEvent(MainUiEvent.UpdateTaskStatus(task.id, nextStatus)) },
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                                contentDescription = "Mover a ${nextStatus.label}",
-                                            )
+        Row(
+            modifier = Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            statuses.forEachIndexed { index, status ->
+                val columnTasks = tasks.filter { it.status == status }
+                val nextStatus = statuses.getOrNull(index + 1)
+
+                Surface(
+                    modifier = Modifier.width(columnWidth).fillMaxSize(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = "${status.label} (${columnTasks.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(columnTasks, key = { it.id }) { task ->
+                                val isRunning = runningTaskId == task.id
+                                TaskCard(
+                                    task = task,
+                                    isTimerRunningForTask = isRunning,
+                                    onToggleDone = { onEvent(MainUiEvent.ToggleTaskDone(task)) },
+                                    onToggleMit = { onEvent(MainUiEvent.ToggleMit(task.id)) },
+                                    onTimerToggle = {
+                                        if (isRunning) onEvent(MainUiEvent.StopTimer)
+                                        else onEvent(MainUiEvent.StartTimer(task.id))
+                                    },
+                                    trailingAction = {
+                                        if (nextStatus != null) {
+                                            IconButton(
+                                                onClick = { onEvent(MainUiEvent.UpdateTaskStatus(task.id, nextStatus)) },
+                                                modifier = Modifier.size(32.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                                    contentDescription = "Mover a ${nextStatus.label}",
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -265,7 +281,7 @@ private fun NewProjectDialog(
                         FilterChip(
                             selected = selectedAreaId == area.id,
                             onClick = { selectedAreaId = area.id },
-                            label = { Text(area.name) },
+                            label = { Text(area.name, maxLines = 1, softWrap = false) },
                         )
                     }
                 }
@@ -275,8 +291,8 @@ private fun NewProjectDialog(
             Button(
                 onClick = { onCreate(selectedAreaId, name) },
                 enabled = name.isNotBlank() && selectedAreaId.isNotBlank(),
-            ) { Text("Crear") }
+            ) { Text("Crear", maxLines = 1, softWrap = false) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar", maxLines = 1, softWrap = false) } },
     )
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -144,11 +145,15 @@ private fun MyDayTaskRow(
         },
         trailingAction = {
             if (!task.isDone) {
-                IconButton(onClick = { onEvent(MainUiEvent.PostponeToTomorrow(task.id)) }) {
+                IconButton(
+                    onClick = { onEvent(MainUiEvent.PostponeToTomorrow(task.id)) },
+                    modifier = Modifier.size(32.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.EventRepeat,
                         contentDescription = "Posponer a mañana",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

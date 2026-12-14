@@ -2,6 +2,7 @@ package com.app.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -111,10 +112,23 @@ private fun KpiCard(
     modifier: Modifier = Modifier,
 ) {
     Card(modifier = modifier, shape = RoundedCornerShape(14.dp)) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
             Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = accent)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }
@@ -201,36 +215,56 @@ private fun EisenhowerBalanceCard(balance: EisenhowerBalance) {
         Triple("Eliminar", balance.eliminateMinutes, FocusColors.Muted),
     )
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Canvas(modifier = Modifier.size(110.dp)) {
-                val total = balance.totalMinutes.coerceAtLeast(1L).toFloat()
-                var startAngle = -90f
-                val stroke = Stroke(width = 22f, cap = StrokeCap.Butt)
-                if (balance.totalMinutes == 0L) {
-                    drawArc(FocusColors.Muted.copy(alpha = 0.25f), 0f, 360f, false, style = stroke)
-                } else {
-                    slices.forEach { (_, mins, color) ->
-                        val sweep = (mins / total) * 360f
-                        if (sweep > 0f) {
-                            drawArc(color, startAngle, sweep, false, style = stroke)
-                            startAngle += sweep
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            val donut: @Composable () -> Unit = {
+                Canvas(modifier = Modifier.size(104.dp)) {
+                    val total = balance.totalMinutes.coerceAtLeast(1L).toFloat()
+                    var startAngle = -90f
+                    val stroke = Stroke(width = 22f, cap = StrokeCap.Butt)
+                    if (balance.totalMinutes == 0L) {
+                        drawArc(FocusColors.Muted.copy(alpha = 0.25f), 0f, 360f, false, style = stroke)
+                    } else {
+                        slices.forEach { (_, mins, color) ->
+                            val sweep = (mins / total) * 360f
+                            if (sweep > 0f) {
+                                drawArc(color, startAngle, sweep, false, style = stroke)
+                                startAngle += sweep
+                            }
                         }
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Balance de Eisenhower", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    text = "Trabajo estratégico: ${balance.strategicRatioPercent.roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = FocusColors.Primary,
-                )
-                slices.forEach { (label, mins, _) ->
-                    Text("$label: ${mins}m", style = MaterialTheme.typography.bodySmall)
+            val legend: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Balance de Eisenhower", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Trabajo estratégico: ${balance.strategicRatioPercent.roundToInt()}%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = FocusColors.Primary,
+                    )
+                    slices.forEach { (label, mins, _) ->
+                        Text("$label: ${mins}m", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
+            if (maxWidth < 380.dp) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    donut()
+                    legend()
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    donut()
+                    legend()
                 }
             }
         }
