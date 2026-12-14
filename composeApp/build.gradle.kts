@@ -87,8 +87,8 @@ android {
         applicationId = "com.app.focusflow"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     packaging {
@@ -131,10 +131,10 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
-            packageName = "FocusFlow"
-            packageVersion = "0.1.1"
-            description = "Personal Productivity & Project Management (Local-First KMP)"
-            vendor = "FocusFlow"
+            packageName = "Tasks and Projects"
+            packageVersion = "0.1.2"
+            description = "Tasks and Projects — Personal Productivity & Project Management (Local-First KMP)"
+            vendor = "Tasks and Projects"
 
             // Minimal jlink modules for compact ~45-65 MB installer
             modules(
@@ -146,14 +146,19 @@ compose.desktop {
             )
 
             windows {
-                menuGroup = "FocusFlow"
+                menuGroup = "Tasks and Projects"
                 upgradeUuid = "8d3e4f9a-7c1b-4b2e-9a5d-6f8c2e1b3a4d"
+                iconFile.set(project.file("icons/app_icon.ico"))
+            }
+
+            linux {
+                iconFile.set(project.file("icons/app_icon.png"))
             }
 
             macOS {
                 // macOS jpackage DMG requires MAJOR > 0
-                packageVersion = "1.0.1"
-                dmgPackageVersion = "1.0.1"
+                packageVersion = "1.0.2"
+                dmgPackageVersion = "1.0.2"
             }
         }
     }

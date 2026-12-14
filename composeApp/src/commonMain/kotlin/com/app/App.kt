@@ -96,7 +96,7 @@ private fun FocusFlowShell(
                     TopAppBar(
                         title = {
                             Text(
-                                text = "FocusFlow · ${state.currentDestination.label}",
+                                text = "Tasks and Projects · ${state.currentDestination.label}",
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false,
@@ -203,13 +203,14 @@ private fun FocusFlowShell(
     if (state.isQuickCaptureOpen) {
         QuickCaptureDialog(
             onDismiss = { onEvent(MainUiEvent.SetQuickCaptureOpen(false)) },
-            onCapture = { title, estimate, urgent, important ->
+            onCapture = { title, estimate, urgent, important, dueDateIso ->
                 onEvent(
                     MainUiEvent.CaptureTask(
                         title = title,
                         estimatedMinutes = estimate,
                         isUrgent = urgent,
                         isImportant = important,
+                        dueDateIso = dueDateIso,
                     ),
                 )
             },
@@ -224,7 +225,7 @@ private fun DestinationHost(
     onEvent: (MainUiEvent) -> Unit,
 ) {
     when (state.currentDestination) {
-        AppDestination.MY_DAY -> MyDayContent(state.myDayTasks, state.activeTimer, onEvent)
+        AppDestination.MY_DAY -> MyDayContent(state.myDayTasks, state.dueAlerts, state.activeTimer, onEvent)
         AppDestination.INBOX -> InboxContent(state.inboxTasks, state.projects, state.activeTimer, onEvent)
         AppDestination.PROJECTS -> ProjectsKanbanContent(
             areas = state.areas,
@@ -250,6 +251,7 @@ private fun DestinationHost(
         AppDestination.SETTINGS -> SettingsContent(
             appVersion = state.appVersion,
             appearance = state.appearance,
+            dueAlertsCount = state.dueAlerts.size,
             syncState = state.syncState,
             updateInfo = state.updateInfo,
             exportedPreview = state.exportedPreview,

@@ -9,6 +9,7 @@ import com.app.domain.repository.AppearanceRepository
 import com.app.domain.repository.AreaRepository
 import com.app.domain.repository.BackupExporter
 import com.app.domain.repository.MetricsRepository
+import com.app.domain.repository.NotificationDispatcher
 import com.app.domain.repository.ProjectRepository
 import com.app.domain.repository.TaskRepository
 import com.app.domain.repository.TimeSessionRepository
@@ -18,6 +19,7 @@ import com.app.domain.usecase.ClarifyTaskUseCase
 import com.app.domain.usecase.CreateAreaUseCase
 import com.app.domain.usecase.CreateMilestoneUseCase
 import com.app.domain.usecase.CreateProjectUseCase
+import com.app.domain.usecase.EvaluateDueTasksUseCase
 import com.app.domain.usecase.PostponeTaskToTomorrowUseCase
 import com.app.domain.usecase.StartTimerUseCase
 import com.app.domain.usecase.StopTimerUseCase
@@ -47,6 +49,7 @@ class MainAppViewModel(
     private val timeSessionRepository: TimeSessionRepository,
     private val metricsRepository: MetricsRepository,
     private val appearanceRepository: AppearanceRepository,
+    private val notificationDispatcher: NotificationDispatcher,
     private val syncGateway: SupabaseSyncGateway,
     private val backupExporter: BackupExporter,
     private val updateChecker: UpdateChecker,
@@ -60,6 +63,7 @@ class MainAppViewModel(
     private val createArea: CreateAreaUseCase,
     private val createProject: CreateProjectUseCase,
     private val createMilestone: CreateMilestoneUseCase,
+    private val evaluateDueTasks: EvaluateDueTasksUseCase,
     private val startTimer: StartTimerUseCase,
     private val stopTimer: StopTimerUseCase,
     private val clock: Clock = Clock.System,
@@ -69,6 +73,7 @@ class MainAppViewModel(
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private var milestonesJob: Job? = null
+    private var notifiedAlertKeys: Set<String> = emptySet()
 
     init {
         scope.launch { databaseSeeder.seedIfEmpty() }
@@ -104,7 +109,19 @@ class MainAppViewModel(
         }
         scope.launch {
             taskRepository.observeAllTasks().collect { tasks ->
-                _uiState.update { it.copy(allTasks = tasks) }
+                val alerts = evaluateDueTasks(tasks, todayIso())
+                _uiState.update { it.copy(allTasks = tasks, dueAlerts = alerts) }
+
+                val newAlerts = alerts.filter { alert ->
+                    val key = "${alert.taskId}:${alert.urgency.name}:${alert.dueDateIso}"
+                    key !in notifiedAlertKeys
+                }
+                if (newAlerts.isNotEmpty()) {
+                    notifiedAlertKeys = notifiedAlertKeys + newAlerts.map {
+                        "${it.taskId}:${it.urgency.name}:${it.dueDateIso}"
+                    }
+                    notificationDispatcher.notifyDueAlerts(newAlerts)
+                }
             }
         }
         scope.launch {
@@ -185,6 +202,7 @@ class MainAppViewModel(
                     isImportant = event.isImportant,
                     projectId = event.projectId,
                     scheduledDateIso = event.scheduledDateIso ?: if (event.scheduleForToday) todayIso() else null,
+                    dueDateIso = event.dueDateIso,
                 ).onFailure { showFeedback(it.message) }
 
                 is MainUiEvent.ClarifyTask -> clarifyTask(
@@ -254,6 +272,20 @@ class MainAppViewModel(
                     .onFailure { err ->
                         showFeedback("Error al consultar GitHub: ${err.message ?: err::class.simpleName}")
                     }
+                is MainUiEvent.SendTestNotification -> {
+                    notificationDispatcher.sendTestNotification()
+                    showFeedback("Notificación de prueba enviada")
+                }
+                is MainUiEvent.CheckDueAlertsNow -> {
+                    val alerts = evaluateDueTasks(_uiState.value.allTasks, todayIso())
+                    _uiState.update { it.copy(dueAlerts = alerts) }
+                    if (alerts.isEmpty()) {
+                        showFeedback("No tienes tareas vencidas ni por vencer")
+                    } else {
+                        notificationDispatcher.notifyDueAlerts(alerts)
+                        showFeedback("Se enviaron ${alerts.size} alerta(s) de vencimiento")
+                    }
+                }
                 else -> Unit
             }
         }

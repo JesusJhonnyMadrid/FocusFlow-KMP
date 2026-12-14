@@ -29,6 +29,7 @@ import com.app.domain.usecase.ClarifyTaskUseCase
 import com.app.domain.usecase.CreateAreaUseCase
 import com.app.domain.usecase.CreateMilestoneUseCase
 import com.app.domain.usecase.CreateProjectUseCase
+import com.app.domain.usecase.EvaluateDueTasksUseCase
 import com.app.domain.usecase.PostponeTaskToTomorrowUseCase
 import com.app.domain.usecase.StartTimerUseCase
 import com.app.domain.usecase.StopTimerUseCase
@@ -75,6 +76,7 @@ fun commonAppModule(preferredUpdateExt: String = ".msi"): Module = module {
     factory { CreateAreaUseCase(get(), get(), get()) }
     factory { CreateProjectUseCase(get(), get(), get()) }
     factory { CreateMilestoneUseCase(get(), get(), get()) }
+    factory { EvaluateDueTasksUseCase() }
     factory { StopTimerUseCase(get(), get(), get(), get()) }
     factory { StartTimerUseCase(get(), get(), get(), get(), get(), get()) }
 
@@ -86,6 +88,7 @@ fun commonAppModule(preferredUpdateExt: String = ".msi"): Module = module {
             timeSessionRepository = get(),
             metricsRepository = get(),
             appearanceRepository = get(),
+            notificationDispatcher = get(),
             syncGateway = get(),
             backupExporter = get(),
             updateChecker = get(),
@@ -99,6 +102,7 @@ fun commonAppModule(preferredUpdateExt: String = ".msi"): Module = module {
             createArea = get(),
             createProject = get(),
             createMilestone = get(),
+            evaluateDueTasks = get(),
             startTimer = get(),
             stopTimer = get(),
             clock = get(),

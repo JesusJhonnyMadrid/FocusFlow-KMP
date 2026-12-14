@@ -54,6 +54,7 @@ import com.app.ui.state.MainUiEvent
 fun SettingsContent(
     appVersion: String,
     appearance: AppearanceSettings,
+    dueAlertsCount: Int,
     syncState: SyncState,
     updateInfo: UpdateInfo?,
     exportedPreview: String?,
@@ -74,6 +75,29 @@ fun SettingsContent(
 
         item {
             AppearanceCard(appearance = appearance, onEvent = onEvent)
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Notificaciones de Vencimiento", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Alertas activas (vencidas / hoy / mañana): $dueAlertsCount",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(onClick = { onEvent(MainUiEvent.CheckDueAlertsNow) }) {
+                            Text("Revisar vencimientos", maxLines = 1, softWrap = false)
+                        }
+                        OutlinedButton(onClick = { onEvent(MainUiEvent.SendTestNotification) }) {
+                            Text("Probar notificación", maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
         }
 
         item {

@@ -19,6 +19,7 @@ class CaptureInboxTaskUseCase(
         isImportant: Boolean = false,
         projectId: String? = null,
         scheduledDateIso: String? = null,
+        dueDateIso: String? = null,
     ): Result<Task> {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) {
@@ -36,6 +37,7 @@ class CaptureInboxTaskUseCase(
             isUrgent = isUrgent,
             isImportant = isImportant,
             scheduledDateIso = scheduledDateIso,
+            dueDateIso = dueDateIso,
             estimatedMinutes = estimatedMinutes?.takeIf { it > 0 },
             createdAtUtc = now,
             updatedAtUtc = now,

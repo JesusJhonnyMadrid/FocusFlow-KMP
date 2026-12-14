@@ -13,6 +13,7 @@ import com.app.domain.model.Milestone
 import com.app.domain.model.Project
 import com.app.domain.model.SyncState
 import com.app.domain.model.Task
+import com.app.domain.model.TaskDueAlert
 import com.app.domain.model.TaskStatus
 import com.app.domain.model.ThemeMode
 import com.app.domain.model.TimeSession
@@ -28,7 +29,7 @@ enum class ProjectViewMode(val label: String) {
 }
 
 data class MainUiState(
-    val appVersion: String = "0.1.1",
+    val appVersion: String = "0.1.2",
     val appearance: AppearanceSettings = AppearanceSettings(),
     val currentDestination: AppDestination = AppDestination.MY_DAY,
     val areas: List<Area> = emptyList(),
@@ -40,6 +41,7 @@ data class MainUiState(
     val allTasks: List<Task> = emptyList(),
     val inboxTasks: List<Task> = emptyList(),
     val myDayTasks: List<Task> = emptyList(),
+    val dueAlerts: List<TaskDueAlert> = emptyList(),
     val activeTimer: ActiveTimerState = ActiveTimerState.Idle,
     val selectedTimerMode: TimerMode = TimerMode.DEEP_WORK,
     val recentSessions: List<TimeSession> = emptyList(),
@@ -65,6 +67,7 @@ sealed interface MainUiEvent {
         val projectId: String? = null,
         val scheduleForToday: Boolean = false,
         val scheduledDateIso: String? = null,
+        val dueDateIso: String? = null,
     ) : MainUiEvent
     data class ClarifyTask(
         val taskId: String,
@@ -93,6 +96,8 @@ sealed interface MainUiEvent {
     data object ExportJson : MainUiEvent
     data object ExportCsv : MainUiEvent
     data object CheckUpdates : MainUiEvent
+    data object SendTestNotification : MainUiEvent
+    data object CheckDueAlertsNow : MainUiEvent
     data object ClearFeedback : MainUiEvent
     data object ClearExportPreview : MainUiEvent
 }

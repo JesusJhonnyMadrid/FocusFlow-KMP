@@ -1,5 +1,6 @@
 package com.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.app.domain.model.ActiveTimerState
+import com.app.domain.model.DueUrgency
 import com.app.domain.model.Task
+import com.app.domain.model.TaskDueAlert
 import com.app.ui.components.TaskCard
 import com.app.ui.state.MainUiEvent
 import com.app.ui.theme.FocusColors
@@ -37,6 +44,7 @@ import com.app.ui.theme.FocusColors
 @Composable
 fun MyDayContent(
     myDayTasks: List<Task>,
+    dueAlerts: List<TaskDueAlert>,
     activeTimer: ActiveTimerState,
     onEvent: (MainUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -85,6 +93,12 @@ fun MyDayContent(
                 ) {
                     Text("Añadir")
                 }
+            }
+        }
+
+        if (dueAlerts.isNotEmpty()) {
+            item {
+                DueAlertsBanner(dueAlerts)
             }
         }
 
@@ -159,4 +173,35 @@ private fun MyDayTaskRow(
             }
         },
     )
+}
+
+@Composable
+private fun DueAlertsBanner(alerts: List<TaskDueAlert>) {
+    val hasOverdue = alerts.any { it.urgency == DueUrgency.OVERDUE }
+    val accent = if (hasOverdue) FocusColors.Danger else FocusColors.Warning
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = accent.copy(alpha = 0.12f)),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                Text(
+                    text = "Alertas de vencimiento (${alerts.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                )
+            }
+            alerts.take(4).forEach { alert ->
+                Text(
+                    text = "• ${alert.taskTitle} — ${alert.summary}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
 }

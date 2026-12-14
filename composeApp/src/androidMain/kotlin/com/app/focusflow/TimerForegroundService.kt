@@ -32,9 +32,9 @@ class TimerForegroundService : Service() {
 
     private fun buildNotification(taskTitle: String): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("FocusFlow · Cronómetro activo")
+            .setContentTitle("Tasks and Projects · Cronómetro activo")
             .setContentText(taskTitle)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setOngoing(true)
             .build()
     }

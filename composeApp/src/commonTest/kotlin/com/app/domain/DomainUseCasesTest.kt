@@ -1,6 +1,7 @@
 package com.app.domain
 
 import com.app.domain.model.ActiveTimerState
+import com.app.domain.model.DueUrgency
 import com.app.domain.model.EisenhowerBalance
 import com.app.domain.model.EisenhowerQuadrant
 import com.app.domain.model.GtdBucket
@@ -16,6 +17,7 @@ import com.app.domain.repository.SyncGateway
 import com.app.domain.repository.TaskRepository
 import com.app.domain.repository.TimeSessionRepository
 import com.app.domain.usecase.CaptureInboxTaskUseCase
+import com.app.domain.usecase.EvaluateDueTasksUseCase
 import com.app.domain.usecase.PostponeTaskToTomorrowUseCase
 import com.app.domain.usecase.StartTimerUseCase
 import com.app.domain.usecase.StopTimerUseCase
@@ -207,5 +209,24 @@ class DomainUseCasesTest {
             eliminateMinutes = 0,
         )
         assertEquals(60.0, balance.strategicRatioPercent)
+    }
+
+    @Test
+    fun evaluateDueTasksDetectsOverdueDueTodayAndDueSoon() {
+        val now = Instant.parse("2026-06-10T09:00:00Z")
+        val tasks = listOf(
+            Task(id = "1", title = "Atrasada", dueDateIso = "2026-06-08", createdAtUtc = now, updatedAtUtc = now),
+            Task(id = "2", title = "Hoy", dueDateIso = "2026-06-10", createdAtUtc = now, updatedAtUtc = now),
+            Task(id = "3", title = "Mañana", dueDateIso = "2026-06-11", createdAtUtc = now, updatedAtUtc = now),
+            Task(id = "4", title = "Lejana", dueDateIso = "2026-06-20", createdAtUtc = now, updatedAtUtc = now),
+            Task(id = "5", title = "Hecha", status = TaskStatus.DONE, dueDateIso = "2026-06-01", createdAtUtc = now, updatedAtUtc = now),
+        )
+
+        val alerts = EvaluateDueTasksUseCase()(tasks, todayIso = "2026-06-10")
+        assertEquals(3, alerts.size)
+        assertEquals(DueUrgency.OVERDUE, alerts[0].urgency)
+        assertEquals(-2, alerts[0].daysDelta)
+        assertEquals(DueUrgency.DUE_TODAY, alerts[1].urgency)
+        assertEquals(DueUrgency.DUE_SOON, alerts[2].urgency)
     }
 }
