@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.app.domain.model.AccentTheme
@@ -61,6 +62,7 @@ fun SettingsContent(
 ) {
     var supabaseUrl by remember { mutableStateOf("") }
     var supabaseKey by remember { mutableStateOf("") }
+    val uriHandler = LocalUriHandler.current
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(16.dp),
@@ -147,8 +149,23 @@ fun SettingsContent(
                         Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(4.dp))
-                    OutlinedButton(onClick = { onEvent(MainUiEvent.CheckUpdates) }) {
-                        Text("Buscar actualizaciones", maxLines = 1, softWrap = false)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(onClick = { onEvent(MainUiEvent.CheckUpdates) }) {
+                            Text("Buscar actualizaciones", maxLines = 1, softWrap = false)
+                        }
+                        if (updateInfo != null && updateInfo.isUpdateAvailable) {
+                            Button(
+                                onClick = {
+                                    val targetUrl = updateInfo.downloadUrl ?: updateInfo.releaseUrl
+                                    uriHandler.openUri(targetUrl)
+                                },
+                            ) {
+                                Text("Descargar actualización", maxLines = 1, softWrap = false)
+                            }
+                        }
                     }
                 }
             }

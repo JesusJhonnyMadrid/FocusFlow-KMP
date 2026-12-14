@@ -35,7 +35,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Package Linux DEB
-        run: ./gradlew :composeApp:packageDeb
+        run: chmod +x gradlew && ./gradlew :composeApp:packageDeb
       - uses: actions/upload-artifact@v4
         with:
           name: linux-deb
@@ -51,7 +51,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Package macOS DMG
-        run: ./gradlew :composeApp:packageDmg
+        run: chmod +x gradlew && ./gradlew :composeApp:packageDmg
       - uses: actions/upload-artifact@v4
         with:
           name: macos-dmg
@@ -66,12 +66,15 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build Android Release APK
-        run: ./gradlew :composeApp:assembleRelease
+      - name: Build Android Installable APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :composeApp:assembleDebug
+          cp composeApp/build/outputs/apk/debug/composeApp-debug.apk composeApp/build/outputs/apk/debug/FocusFlow-Android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: composeApp/build/outputs/apk/release/*.apk
+          path: composeApp/build/outputs/apk/debug/FocusFlow-Android.apk
 
   publish-release:
     needs: [ build-windows, build-linux, build-macos, build-android ]
