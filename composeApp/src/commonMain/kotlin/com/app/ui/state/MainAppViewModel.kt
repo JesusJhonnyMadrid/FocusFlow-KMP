@@ -242,8 +242,18 @@ class MainAppViewModel(
                     .onSuccess { data -> _uiState.update { it.copy(exportedPreview = data) } }
                     .onFailure { showFeedback(it.message) }
                 is MainUiEvent.CheckUpdates -> updateChecker.checkLatestRelease(_uiState.value.appVersion)
-                    .onSuccess { info -> _uiState.update { it.copy(updateInfo = info) } }
-                    .onFailure { showFeedback("No se pudo consultar GitHub Releases") }
+                    .onSuccess { info ->
+                        _uiState.update { it.copy(updateInfo = info) }
+                        val msg = if (info.isUpdateAvailable) {
+                            "Nueva versión disponible: ${info.latestVersion}"
+                        } else {
+                            "Estás al día (${info.latestVersion})"
+                        }
+                        showFeedback(msg)
+                    }
+                    .onFailure { err ->
+                        showFeedback("Error al consultar GitHub: ${err.message ?: err::class.simpleName}")
+                    }
                 else -> Unit
             }
         }

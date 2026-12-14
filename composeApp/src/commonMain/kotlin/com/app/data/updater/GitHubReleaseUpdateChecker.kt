@@ -3,11 +3,10 @@ package com.app.data.updater
 import com.app.domain.model.UpdateInfo
 import com.app.domain.repository.UpdateChecker
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.serialization.kotlinx.json.json
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -18,7 +17,7 @@ import kotlinx.serialization.json.Json
 private data class GitHubReleaseResponse(
     @SerialName("tag_name") val tagName: String,
     @SerialName("html_url") val htmlUrl: String,
-    val body: String = "",
+    val body: String? = null,
     val assets: List<GitHubAsset> = emptyList(),
 )
 
@@ -34,20 +33,27 @@ class GitHubReleaseUpdateChecker(
     private val preferredAssetExtension: String = ".msi",
 ) : UpdateChecker {
 
-    private val httpClient = HttpClient {
-        install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true })
-        }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
     }
+
+    private val httpClient = HttpClient()
 
     override suspend fun checkLatestRelease(currentVersion: String): Result<UpdateInfo> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val url = "https://api.github.com/repos/$repoOwner/$repoName/releases/latest"
-                val release = httpClient.get(url) {
+                val response = httpClient.get(url) {
                     header("Accept", "application/vnd.github+json")
                     header("User-Agent", "FocusFlow-KMP")
-                }.body<GitHubReleaseResponse>()
+                }
+                if (!response.status.isSuccess()) {
+                    error("GitHub API respondió HTTP ${response.status.value}")
+                }
+                val rawBody = response.bodyAsText()
+                val release = json.decodeFromString<GitHubReleaseResponse>(rawBody)
 
                 val latestClean = release.tagName.removePrefix("v")
                 val currentClean = currentVersion.removePrefix("v")
@@ -59,7 +65,7 @@ class GitHubReleaseUpdateChecker(
                     latestVersion = release.tagName,
                     releaseUrl = release.htmlUrl,
                     downloadUrl = asset?.downloadUrl,
-                    releaseNotes = release.body,
+                    releaseNotes = release.body.orEmpty(),
                     isUpdateAvailable = isNewerSemVer(latestClean, currentClean),
                 )
             }
